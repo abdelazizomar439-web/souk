@@ -16,11 +16,16 @@ nav{display:flex;gap:6px;margin:10px 0}nav button{flex:1;background:var(--sf);co
 .msg{padding:8px 12px;border-radius:10px;margin:4px 0;max-width:85%;background:var(--bd)}.msg.me{background:#3a2d08;margin-inline-start:auto}
 
 nav button,.chips button{position:relative}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips button{background:var(--sf);color:var(--tx);border:1px solid var(--bd)}.chips button.on{border-color:var(--ac);color:var(--ac)}
-.bd{position:absolute;top:-9px;inset-inline-end:6px;background:var(--rd);color:#fff;border-radius:10px;padding:0 7px;font-size:.8rem;line-height:1.5}</style></head><body><main>
+.bd{position:absolute;top:-9px;inset-inline-end:6px;background:var(--rd);color:#fff;border-radius:10px;padding:0 7px;font-size:.8rem;line-height:1.5}#pz{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 20%,#12301f,#05080b 70%);overflow:auto;padding:env(safe-area-inset-top,0) 14px 24px}.pzc{max-width:560px;margin:0 auto;padding-top:14px}
+.ring{position:relative;width:300px;height:300px;margin:10px auto;border:1px solid var(--bd);border-radius:50%;box-shadow:0 0 40px #2dd4bf22}.ring span{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;text-align:center;line-height:26px;font-weight:800;font-size:1.05rem}
+.ring .in{position:absolute;inset:0;transition:transform .35s}.ring .in span{color:var(--ac)}.tl{display:inline-block;min-width:54px;padding:8px;border:1px solid var(--bd);border-radius:8px;font-size:1.8rem;text-align:center;margin:3px;background:var(--sf)}
+.tab{border:8px solid #2a3340;border-radius:22px;padding:12px;background:#0a1118;box-shadow:0 0 30px #2dd4bf33}.eq{font-size:1.5rem;padding:10px;border-radius:10px;background:#122028;margin:8px 0;text-align:center;direction:ltr}
+.ab{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;direction:ltr;margin-top:8px}.ab b{background:var(--sf);border-radius:6px;padding:2px}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}.sh{animation:sh .3s}
+</style></head><body><main>
 <div id="ban" role="status" aria-live="polite"></div>
 <section id="lg"><h1>الغرفة الأخيرة</h1><p class="mu">اكتب الـ ID بتاعك عشان تبدأ.</p><br><input id="pid" inputmode="numeric" placeholder="الـ ID (12 رقم)" autocomplete="off"><div class="err" id="le"></div><button onclick="login()">دخول</button></section>
 <section id="gm" hidden><h1 id="hi"></h1><div class="mu" id="co"></div><nav id="nv"></nav><div id="vw"></div></section>
-</main><script>
+</main><div id="pz" hidden><div class="pzc"><button class="g" onclick="$('pz').hidden=true">إغلاق ✕</button><div id="pzb"></div></div></div><script>
 var SB_URL="https://ztaraiyyazgaumfyztru.supabase.co",SB_KEY="sb_publishable_VI0ZfCCBxGHWl1_rtlI3UA_2BUK5oVr";
 var PID="",D=null,F=null,tab="s",peer="",box=null,mm="",$=function(i){return document.getElementById(i)};
 function esc(s){var d=document.createElement("div");d.textContent=s==null?"":s;return d.innerHTML}
@@ -42,12 +47,26 @@ async function open_(k){var it=D.items[k],h='<button class="g" onclick="box=null
  if(it.kind=="fp")h+='<div class="sym">'+esc(it.sym)+'</div><p>كود البصمة:</p><p class="code">'+esc(it.ref)+'</p><p class="mu">اضغط على الكود وانسخه.</p>';
  if(it.kind=="card")h+='<p class="code">'+esc(it.ref)+'</p><button onclick="redeem('+it.id+')">حوّله لعملات</button>';
  if(it.kind=="scan")h+='<input id="sc" placeholder="كود البصمة" autocomplete="off"><button onclick="scan()">افحص</button><div id="so" class="card" hidden></div>';
- if(it.kind=="puz"){if(it.puz.done)h+='<p style="color:var(--ok)">اتحل.</p>';else{var o=await rpc("g_open",{p_id:PID,p_key:it.ref});h+='<p class="pre">'+esc(o.prompt)+'</p><p class="mu">مدة الحل التقريبية: '+o.mins+' دقيقة.</p><input id="an" placeholder="الإجابة" autocomplete="off">'+(o.gate?'<input id="cd" placeholder="كود البصمة المطلوبة" autocomplete="off">':"")+'<div class="err" id="se"></div><button onclick="solve(\''+it.ref+'\')">تحقق</button>'}}
+ if(it.kind=="puz"){if(it.puz.done)h+='<p style="color:var(--ok)">اتحل.</p>';else h+='<p class="mu">مدة الحل التقريبية: '+it.puz.mins+' دقيقة.</p><button onclick="openPz(\''+it.ref+'\','+it.puz.gate+')">حل اللغز</button>'}
  if(it.kind=="key"){var sv=D.solved.indexOf("final")>-1;
   if(sv&&D.me.picked)h+='<p style="color:var(--ok)">جاهز. روح السوق واشتري الجائزة الكبرى.</p>';
   else if(sv){var al=(await rpc("g_aliases",{p_id:PID})).filter(function(x){return x!="الرسام"}).concat(D.me.alias);h+='<p><b>حدد الأربع أيجنتات:</b></p>'+al.map(function(a){return'<label style="display:block"><input type="checkbox" class="pk" value="'+esc(a)+'" style="width:auto"> '+esc(a)+'</label>'}).join("")+'<div class="err" id="se"></div><button onclick="picks()">تأكيد</button>'}
   else{var f=await rpc("g_open",{p_id:PID,p_key:"final"});h+=f.err?'<p class="err">'+esc(f.err)+'</p>':'<hr><p class="pre">'+esc(f.prompt)+'</p><input id="an" placeholder="الإجابة" autocomplete="off"><div class="err" id="se"></div><button onclick="solve(\'final\')">تحقق</button>'}}
  box=h+'</div>';mm="";draw()}
+
+var AB="أبتثجحخدذرزسشصضطظعغفقكلمنهوي".split(""),PZ={},pzK="",pzG=false,pzA="";
+function ansBox(){return'<div class="card" style="margin-top:14px"><input id="pza" placeholder="اكتب الإجابة" autocomplete="off"><div class="err" id="pze"></div><button onclick="pzGo()">تأكيد</button></div>'}
+function openPz(k,g){pzK=k;pzG=g;$("pz").hidden=false;var el=$("pzb");el.innerHTML="";(PZ[k]||function(e){e.innerHTML='<h2>اللغز ده لسه بيتجهز</h2><p class="mu">هيتضاف قريب.</p>'})(el)}
+async function pzGo(){pzA=$("pza").value;var ok=await rpc("g_check",{p_id:PID,p_key:pzK,p_ans:pzA});
+ if(ok!==true){$("pze").textContent="لسه مش صح. كمّل تفكير.";$("pza").classList.add("sh");setTimeout(function(){$("pza").classList.remove("sh")},400);return}
+ $("pzb").innerHTML='<h2>✓ اللغز اتحل</h2>'+(pzG?'<p>دلوقتي حط كود البصمة المطلوبة عشان تفتح:</p><input id="pzc" placeholder="كود البصمة" autocomplete="off">':"")+'<div class="err" id="pze"></div><button onclick="pzFin()">فتح</button>'}
+async function pzFin(){var r=await rpc("g_solve",{p_id:PID,p_key:pzK,p_ans:pzA,p_code:$("pzc")?$("pzc").value:null});$("pze").style.color=r&&r.ok?"var(--ok)":"";$("pze").textContent=r&&r.msg?r.msg:"حصل خطأ.";if(r&&r.ok){await reload();setTimeout(function(){$("pz").hidden=true;go("i")},1800)}}
+PZ.m1=function(el){var enc="تسظج".split(""),k=0,st=360/28,o="",n="";
+ for(var i=0;i<28;i++){var a=i*st,t="rotate("+a+"deg) translateY(-135px) rotate("+(-a)+"deg)",t2="rotate("+a+"deg) translateY(-92px) rotate("+(-a)+"deg)";o+='<span style="transform:'+t+'">'+AB[i]+'</span>';n+='<span style="transform:'+t2+'">'+AB[i]+'</span>'}
+ el.innerHTML='<h2>☄️ لغز النيزك</h2><p class="mu">النيزك الأخضر بيبعت رسالة مشفرة. لف الحلقة الدهبي الجوانية لحد ما الحروف اللي تحت تبقى كلمة مفهومة. تلميح: اسم مكان في السما.</p><div class="ring">'+o+'<div class="in" id="rin">'+n+'</div></div><div style="text-align:center"><button class="g" onclick="rot(-1)">⟲ شمال</button> <button class="g" onclick="rot(1)">يمين ⟳</button></div><div style="text-align:center;margin-top:12px"><div class="mu">الرسالة المشفرة</div>'+enc.map(function(c){return'<span class="tl">'+c+'</span>'}).join("")+'<div class="mu">بعد الفك</div><div id="dec"></div></div>'+ansBox();
+ window.rot=function(d){k=(k+d+28)%28;$("rin").style.transform="rotate("+(k*st)+"deg)";$("dec").innerHTML=enc.map(function(c){return'<span class="tl" style="color:var(--ok)">'+AB[(AB.indexOf(c)-k+28)%28]+'</span>'}).join("")};window.rot(0)}
+PZ.y1=function(el){var g="أ1 ب2 ج3 د4 هـ5 و6 ز7 ح8 ط9 ي10 ك20 ل30 م40 ن50 س60 ع70 ف80 ص90 ق100 ر200 ش300 ت400 ث500 خ600 ذ700 ض800 ظ900 غ1000".split(" ");
+ el.innerHTML='<h2>🤸 تاب الجمباز</h2><p class="mu">التاب مقفول. على الشاشة معادلات من تمرين الجمباز، وكل شكل له قيمة ثابتة.</p><div class="tab"><div class="eq">🏅 🏅 🏅 = 12</div><div class="eq">🏅 + 🤸 + 🤸 = 14</div><hr style="border-color:#223040"><div class="eq">أ = 🏅 × 🤸 × 🤸</div><div class="eq">ب = 🏅 × 🤸 × 🏅</div><div class="eq">ج = 🏅 + 🤸 − 2</div></div><p class="mu">الأرقام اللي هتطلع من أ وب وج هي حروف بحساب الجمل. رتّبها هتطلع كلمة بتبدأ بيها كل تمرين.</p><details class="card"><summary>🖼 بوستر المدرب على الحيطة</summary><p class="mu">أبجد هوز حطي كلمن سعفص قرشت ثخذ ضظغ</p><div class="ab">'+g.map(function(x){return'<b>'+x+'</b>'}).join("")+'</div></details>'+ansBox()}
 async function scan(){var r=await rpc("g_scan",{p_id:PID,p_code:$("sc").value});var o=$("so");o.hidden=false;o.innerHTML=(r&&r.sym?'<div class="sym">'+esc(r.sym)+'</div>':"")+'<b>'+esc(r&&r.msg?r.msg:"حصل خطأ.")+'</b>'}
 async function solve(k){var r=await rpc("g_solve",{p_id:PID,p_key:k,p_ans:$("an").value,p_code:$("cd")?$("cd").value:null});$("se").style.color=r&&r.ok?"var(--ok)":"";$("se").textContent=r&&r.msg?r.msg:"حصل خطأ، جرب تاني.";if(r&&r.ok){await reload();setTimeout(function(){go("i")},1800)}}
 async function picks(){var a=[].map.call(document.querySelectorAll(".pk:checked"),function(x){return x.value});var r=await rpc("g_picks",{p_id:PID,p_picks:a});$("se").style.color=r&&r.ok?"var(--ok)":"";$("se").textContent=r&&r.msg?r.msg:"حصل خطأ.";if(r&&r.ok){await reload();setTimeout(function(){go("m")},1500)}}
