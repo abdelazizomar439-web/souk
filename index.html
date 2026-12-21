@@ -14,41 +14,60 @@ nav{display:flex;gap:6px;margin:10px 0}nav button{flex:1;background:var(--sf);co
 .item{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}.sym{font-size:3.4rem;text-align:center;line-height:1.3}.code{font-family:monospace;direction:ltr;font-weight:800;color:var(--ac);font-size:1.3rem;user-select:all}
 .bar{height:10px;background:var(--bd);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}.err{color:var(--rd);font-weight:700;min-height:1.6em}
 .msg{padding:8px 12px;border-radius:10px;margin:4px 0;max-width:85%;background:var(--bd)}.msg.me{background:#3a2d08;margin-inline-start:auto}
-</style></head><body><main>
+
+nav button,.chips button{position:relative}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips button{background:var(--sf);color:var(--tx);border:1px solid var(--bd)}.chips button.on{border-color:var(--ac);color:var(--ac)}
+.bd{position:absolute;top:-9px;inset-inline-end:6px;background:var(--rd);color:#fff;border-radius:10px;padding:0 7px;font-size:.8rem;line-height:1.5}</style></head><body><main>
 <div id="ban" role="status" aria-live="polite"></div>
 <section id="lg"><h1>الغرفة الأخيرة</h1><p class="mu">اكتب الـ ID بتاعك عشان تبدأ.</p><br><input id="pid" inputmode="numeric" placeholder="الـ ID (12 رقم)" autocomplete="off"><div class="err" id="le"></div><button onclick="login()">دخول</button></section>
-<section id="gm" hidden><h1 id="hi"></h1><nav id="nv"></nav><div id="vw"></div></section>
-</main>
-<script>
+<section id="gm" hidden><h1 id="hi"></h1><div class="mu" id="co"></div><nav id="nv"></nav><div id="vw"></div></section>
+</main><script>
 var SB_URL="https://ztaraiyyazgaumfyztru.supabase.co",SB_KEY="sb_publishable_VI0ZfCCBxGHWl1_rtlI3UA_2BUK5oVr";
-var PID="",D=null,F=null,tab="s",peer="",seen=0,box=null,$=function(i){return document.getElementById(i)};
+var PID="",D=null,F=null,tab="s",peer="",box=null,mm="",$=function(i){return document.getElementById(i)};
 function esc(s){var d=document.createElement("div");d.textContent=s==null?"":s;return d.innerHTML}
 async function rpc(n,a){try{var r=await fetch(SB_URL+"/rest/v1/rpc/"+n,{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(a||{})});return await r.json()}catch(e){return{message:"مشكلة في الاتصال بالإنترنت"}}}
 async function login(){var id=$("pid").value.trim();D=await rpc("g_login",{p_id:id});if(!D||!D.me){$("le").textContent=D&&D.message?"خطأ: "+D.message:"الـ ID غلط. راجعه وجرب تاني.";return}
- PID=id;try{sessionStorage.setItem("gp",id)}catch(e){}$("lg").hidden=true;$("gm").hidden=false;$("hi").textContent="أهلاً يا "+D.me.name;
- var T={s:"القصة",i:"الانفنتوري",c:"التليفون",p:"التقدم"};$("nv").innerHTML=Object.keys(T).map(function(k){return'<button id="t'+k+'" onclick="go(\''+k+'\')">'+T[k]+'</button>'}).join("");go("s");poll();setInterval(poll,5000)}
-function go(t){tab=t;box=null;["s","i","c","p"].forEach(function(k){$("t"+k).className=k==t?"on":""});draw()}
-async function reload(){D=await rpc("g_login",{p_id:PID})||D;draw()}
-function draw(){var v=$("vw");
+ PID=id;try{sessionStorage.setItem("gp",id)}catch(e){}$("lg").hidden=true;$("gm").hidden=false;$("hi").textContent="أهلاً يا "+(D.me.role=="owner"?D.me.alias:D.me.name);
+ await poll();go(D.me.role=="owner"?"p":"s");setInterval(poll,5000)}
+function nav(){var ow=D.me.role=="owner",T=ow?[["p","التقدم"],["m","السوق"],["c","التليفون"]]:[["s","القصة"],["i","الانفنتوري"],["m","السوق"],["c","التليفون"]];
+ if(!ow&&F&&F.over)T.push(["p","التقدم"]);var u=F?Object.keys(F.unread).reduce(function(a,k){return a+F.unread[k]},0):0;
+ $("nv").innerHTML=T.map(function(t){return'<button class="'+(t[0]==tab?"on":"")+'" onclick="go(\''+t[0]+'\')">'+(t[0]=="c"&&u?'<span class="bd">'+u+'</span>':"")+t[1]+'</button>'}).join("");document.title=(u?"("+u+") ":"")+"الغرفة الأخيرة"}
+function go(t){tab=t;box=null;mm="";nav();draw()}
+async function reload(){D=await rpc("g_login",{p_id:PID})||D}
+function draw(){var v=$("vw");$("co").textContent=D.me.role=="owner"?"":"رصيدك: "+D.me.coins+" عملة";
  if(tab=="s")v.innerHTML='<div class="card pre">'+esc(D.me.welcome)+'</div><div class="card mu">اسمك المستعار: <b>'+esc(D.me.alias)+'</b>. محدش يعرف اسمك الحقيقي.</div>';
- if(tab=="i")inv(v);if(tab=="c")chat(v);if(tab=="p")prog(v)}
+ if(tab=="i")inv(v);if(tab=="c")chat(v);if(tab=="p")prog(v);if(tab=="m")mkt(v)}
 function inv(v){if(box){v.innerHTML=box;return}
  v.innerHTML=D.items.map(function(it,k){var s=it.sym?'<span style="font-size:2rem">'+esc(it.sym)+'</span>':"";return'<div class="card item" tabindex="0" onclick="open_('+k+')"><div><b>'+esc(it.title)+(it.puz&&it.puz.done?" ✓":"")+'</b><div class="mu">'+esc(it.descr)+'</div></div>'+s+'</div>'}).join("")||'<p class="mu">الانفنتوري فاضي.</p>'}
-async function open_(k){var it=D.items[k],h='<button class="g" onclick="box=null;draw()">رجوع</button><br><br><div class="card"><h2>'+esc(it.title)+'</h2><p class="mu">'+esc(it.descr)+'</p>';
+async function open_(k){var it=D.items[k],h='<button class="g" onclick="box=null;draw()">رجوع</button><br><br>'+(mm?'<div class="card"><b>'+esc(mm)+'</b></div>':"")+'<div class="card"><h2>'+esc(it.title)+'</h2><p class="mu">'+esc(it.descr)+'</p>';
  if(it.kind=="fp")h+='<div class="sym">'+esc(it.sym)+'</div><p>كود البصمة:</p><p class="code">'+esc(it.ref)+'</p><p class="mu">اضغط على الكود وانسخه.</p>';
- if(it.kind=="card")h+='<p class="code">'+esc(it.ref)+'</p>';
+ if(it.kind=="card")h+='<p class="code">'+esc(it.ref)+'</p><button onclick="redeem('+it.id+')">حوّله لعملات</button>';
  if(it.kind=="scan")h+='<input id="sc" placeholder="كود البصمة" autocomplete="off"><button onclick="scan()">افحص</button><div id="so" class="card" hidden></div>';
  if(it.kind=="puz"){if(it.puz.done)h+='<p style="color:var(--ok)">اتحل.</p>';else{var o=await rpc("g_open",{p_id:PID,p_key:it.ref});h+='<p class="pre">'+esc(o.prompt)+'</p><p class="mu">مدة الحل التقريبية: '+o.mins+' دقيقة.</p><input id="an" placeholder="الإجابة" autocomplete="off">'+(o.gate?'<input id="cd" placeholder="كود البصمة المطلوبة" autocomplete="off">':"")+'<div class="err" id="se"></div><button onclick="solve(\''+it.ref+'\')">تحقق</button>'}}
- if(it.kind=="key"){var f=await rpc("g_open",{p_id:PID,p_key:"final"});h+=f.err?'<p class="err">'+esc(f.err)+'</p>':'<hr><p class="pre">'+esc(f.prompt)+'</p><input id="an" placeholder="الإجابة" autocomplete="off"><div class="err" id="se"></div><button onclick="solve(\'final\')">تحقق</button>'}
- box=h+'</div>';draw()}
-async function scan(){var r=await rpc("g_scan",{p_id:PID,p_code:$("sc").value});var o=$("so");o.hidden=false;o.innerHTML=(r.sym?'<div class="sym">'+esc(r.sym)+'</div>':"")+'<b>'+esc(r?r.msg:"حصل خطأ.")+'</b>'}
-async function solve(k){var r=await rpc("g_solve",{p_id:PID,p_key:k,p_ans:$("an").value,p_code:$("cd")?$("cd").value:null});$("se").style.color=r&&r.ok?"var(--ok)":"";$("se").textContent=r?r.msg:"حصل خطأ، جرب تاني.";if(r&&r.ok){box=null;D=await rpc("g_login",{p_id:PID});setTimeout(function(){tab="i";go("i")},1800)}}
-async function chat(v){var al=await rpc("g_aliases",{p_id:PID}),m=await rpc("g_inbox",{p_id:PID});if(!peer)peer=al[0];
- v.innerHTML='<select id="pe" onchange="peer=this.value;chat($(\'vw\'))">'+al.map(function(a){return'<option'+(a==peer?" selected":"")+'>'+esc(a)+'</option>'}).join("")+'</select><div>'+m.filter(function(x){return x.peer==peer}).map(function(x){return'<div class="msg'+(x.mine?" me":"")+'">'+esc(x.body)+'</div>'}).join("")+'</div><br><textarea id="tx" rows="2" placeholder="اكتب رسالتك"></textarea><button onclick="send()">إرسال</button>'}
+ if(it.kind=="key"){var sv=D.solved.indexOf("final")>-1;
+  if(sv&&D.me.picked)h+='<p style="color:var(--ok)">جاهز. روح السوق واشتري الجائزة الكبرى.</p>';
+  else if(sv){var al=(await rpc("g_aliases",{p_id:PID})).filter(function(x){return x!="الرسام"}).concat(D.me.alias);h+='<p><b>حدد الأربع أيجنتات:</b></p>'+al.map(function(a){return'<label style="display:block"><input type="checkbox" class="pk" value="'+esc(a)+'" style="width:auto"> '+esc(a)+'</label>'}).join("")+'<div class="err" id="se"></div><button onclick="picks()">تأكيد</button>'}
+  else{var f=await rpc("g_open",{p_id:PID,p_key:"final"});h+=f.err?'<p class="err">'+esc(f.err)+'</p>':'<hr><p class="pre">'+esc(f.prompt)+'</p><input id="an" placeholder="الإجابة" autocomplete="off"><div class="err" id="se"></div><button onclick="solve(\'final\')">تحقق</button>'}}
+ box=h+'</div>';mm="";draw()}
+async function scan(){var r=await rpc("g_scan",{p_id:PID,p_code:$("sc").value});var o=$("so");o.hidden=false;o.innerHTML=(r&&r.sym?'<div class="sym">'+esc(r.sym)+'</div>':"")+'<b>'+esc(r&&r.msg?r.msg:"حصل خطأ.")+'</b>'}
+async function solve(k){var r=await rpc("g_solve",{p_id:PID,p_key:k,p_ans:$("an").value,p_code:$("cd")?$("cd").value:null});$("se").style.color=r&&r.ok?"var(--ok)":"";$("se").textContent=r&&r.msg?r.msg:"حصل خطأ، جرب تاني.";if(r&&r.ok){await reload();setTimeout(function(){go("i")},1800)}}
+async function picks(){var a=[].map.call(document.querySelectorAll(".pk:checked"),function(x){return x.value});var r=await rpc("g_picks",{p_id:PID,p_picks:a});$("se").style.color=r&&r.ok?"var(--ok)":"";$("se").textContent=r&&r.msg?r.msg:"حصل خطأ.";if(r&&r.ok){await reload();setTimeout(function(){go("m")},1500)}}
+async function redeem(id){var r=await rpc("g_redeem",{p_id:PID,p_item:id});await reload();mm=r&&r.msg||"";box=null;draw();if(mm){$("vw").insertAdjacentHTML("afterbegin",'<div class="card"><b>'+esc(mm)+'</b></div>')}}
+async function mkt(v){var L=await rpc("g_mkt",{p_id:PID});if(tab!="m"||!L.map)return;var ow=D.me.role=="owner";
+ var h=(mm?'<div class="card"><b>'+esc(mm)+'</b></div>':"")+L.map(function(m){return'<div class="card"><b>'+esc(m.title)+(m.prize?" 🏆":"")+'</b><div class="mu">'+esc(m.descr)+'</div><div class="mu">البايع: '+esc(m.seller)+'</div><p><b>'+m.price+'</b> عملة '+(m.mine||ow?"":'<button onclick="buy('+m.id+')">شراء</button>')+'</p></div>'}).join("")||'<p class="mu">السوق فاضي.</p>';
+ var sel=D.items.filter(function(i){return["card","item","img"].indexOf(i.kind)>-1});
+ if(!ow&&sel.length)h+='<div class="card"><b>اعرض حاجة للبيع</b><select id="ls">'+sel.map(function(i){return'<option value="'+i.id+'">'+esc(i.title)+'</option>'}).join("")+'</select><input id="lp" inputmode="numeric" placeholder="السعر بالعملات"><button onclick="list_()">اعرض</button></div>';
+ v.innerHTML=h}
+async function buy(id){var r=await rpc("g_buy",{p_id:PID,p_mid:id});mm=r&&r.msg||"حصل خطأ.";await reload();draw();poll()}
+async function list_(){var r=await rpc("g_list",{p_id:PID,p_item:+$("ls").value,p_price:parseInt($("lp").value)||0});mm=r&&r.msg||"حصل خطأ.";await reload();draw()}
+async function chat(v){var al=await rpc("g_aliases",{p_id:PID});if(tab!="c"||!al.length)return;if(!peer||al.indexOf(peer)<0)peer=al[0];
+ if(F&&F.unread[peer]){await rpc("g_read",{p_id:PID,p_peer:peer});F.unread[peer]=0;nav()}
+ var m=await rpc("g_inbox",{p_id:PID});if(tab!="c")return;
+ v.innerHTML='<div class="chips">'+al.map(function(a){var u=F&&F.unread[a];return'<button class="'+(a==peer?"on":"")+'" data-a="'+esc(a)+'" onclick="peer=this.dataset.a;chat($(\'vw\'))">'+(u?'<span class="bd">'+u+'</span>':"")+esc(a)+'</button>'}).join("")+'</div><div>'+m.filter(function(x){return x.peer==peer}).map(function(x){return'<div class="msg'+(x.mine?" me":"")+'">'+esc(x.body)+'</div>'}).join("")+'</div><br><textarea id="tx" rows="2" placeholder="اكتب رسالتك"></textarea><button onclick="send()">إرسال</button>'}
 async function send(){var t=$("tx").value;if(!t.trim())return;await rpc("g_send",{p_id:PID,p_to:peer,p_body:t});chat($("vw"))}
-function prog(v){if(!F){v.innerHTML="";return}v.innerHTML=F.prog.map(function(p){return'<div class="card"><b>'+esc(p.name||p.alias)+'</b> <span class="mu">'+p.pct+'%</span><div class="bar"><i style="width:'+p.pct+'%"></i></div></div>'}).join("")}
-async function poll(){var f=await rpc("g_feed",{p_id:PID});if(!f)return;F=f;
- $("ban").innerHTML=f.events.map(function(e){return'<div class="b '+e.kind+'">'+esc(e.body)+'</div>'}).join("");if(tab=="p")prog($("vw"))}
+function prog(v){if(!F||!F.prog.length){v.innerHTML='<p class="mu">التقدم هيظهر لما اللعبة تخلص.</p>';return}v.innerHTML=F.prog.map(function(p){return'<div class="card"><b>'+esc(p.name||p.alias)+'</b> <span class="mu">'+p.pct+'%</span><div class="bar"><i style="width:'+p.pct+'%"></i></div></div>'}).join("")}
+async function poll(){var f=await rpc("g_feed",{p_id:PID});if(!f||!f.events)return;var nw=F&&Object.keys(f.unread).some(function(k){return f.unread[k]>(F.unread[k]||0)});F=f;
+ $("ban").innerHTML=f.events.map(function(e){return'<div class="b '+e.kind+'">'+esc(e.body)+'</div>'}).join("")+(nw?'<div class="b warn">📩 وصلتك رسالة جديدة على التليفون</div>':"");
+ nav();if(tab=="p")prog($("vw"));if(tab=="c"&&peer&&f.unread[peer])chat($("vw"))}
 try{var s=sessionStorage.getItem("gp");if(s){$("pid").value=s}}catch(e){}
 $("pid").addEventListener("keydown",function(e){if(e.key=="Enter")login()});
 </script></body></html>
